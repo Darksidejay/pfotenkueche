@@ -10,3 +10,21 @@ const d=new Det({formats:['ean_13','ean_8','upc_a','upc_e']});st=await navigator
 box=document.createElement('div');box.style.cssText='position:fixed;inset:0;background:#000;z-index:30;display:flex;flex-direction:column';const v=document.createElement('video');v.setAttribute('playsinline','');v.muted=true;v.srcObject=st;v.style.cssText='flex:1;width:100%;object-fit:cover';const b=document.createElement('button');b.textContent='Abbrechen';b.className='danger';b.style.cssText='margin:16px;padding:14px';b.onclick=stop;box.append(v,b);document.body.appendChild(box);await v.play();
 const cv=document.createElement('canvas');const loop=async()=>{if(!alive)return;try{if(v.videoWidth){cv.width=v.videoWidth;cv.height=v.videoHeight;cv.getContext('2d').drawImage(v,0,0);const codes=await d.detect(cv);if(codes.length){const c=codes[0].rawValue;stop();cb(c);return}}}catch{}setTimeout(loop,350)};loop()}
 catch(e){stop();toast('Scan nicht möglich ('+(e.name||'Fehler')+'). Kamera erlauben oder EAN-Nummer eintippen.')}}
+
+/* Auch zwischengespeicherte Startseiten laden die neue Suche vor der Anzeige. */
+(function(){
+  const previousRender=render;
+  let loading=false;
+  render=function(...args){
+    if(typeof sqLocal==='function')return previousRender.apply(this,args);
+    if(loading)return;
+    loading=true;
+    const script=document.createElement('script');
+    const version=window.APP_VERSION||'2026.12.28-5';
+    script.src='search.js?v='+encodeURIComponent(version);
+    script.onload=()=>{loading=false;render.apply(this,args)};
+    script.onerror=()=>{loading=false;script.remove();previousRender.apply(this,args);toast('Neue Suche konnte nicht geladen werden. Die bisherige Suche bleibt verfügbar. Bitte mit Internet erneut öffnen.')};
+    document.body.appendChild(script);
+  };
+})();
+
